@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Kasir Zain.net</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background:#f4f6f8; }
+    h1 { color: #2c3e50; }
+    table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #2c3e50; color:#fff; }
+    .btn { padding:6px 12px; background:#3498db; color:#fff; border:none; cursor:pointer; margin:2px; }
+    .btn:hover { background:#2980b9; }
+    #cart { margin-top:20px; }
+    .total { font-size: 18px; font-weight: bold; color:#e74c3c; }
+  </style>
+</head>
+<body>
+  <h1>Kasir Zain.net</h1>
+
+  <h3>Pilih Produk</h3>
+  <table>
+    <thead>
+      <tr><th>Produk</th><th>Harga</th><th>Aksi</th></tr>
+    </thead>
+    <tbody id="product-list"></tbody>
+  </table>
+
+  <h3>Keranjang</h3>
+  <table id="cart">
+    <thead>
+      <tr><th>Produk</th><th>Qty</th><th>Harga</th><th>Subtotal</th><th>Aksi</th></tr>
+    </thead>
+    <tbody id="cart-items"></tbody>
+  </table>
+  <p class="total">Total: Rp <span id="total">0</span></p>
+  <button class="btn" onclick="checkout()">Selesai & Simpan Transaksi</button>
+
+  <h3>Riwayat Transaksi</h3>
+  <ul id="history"></ul>
+
+  <script>
+    const products = [
+      {name:"Fotocopy Hitam Putih A4", price:500},
+      {name:"Fotocopy Hitam Putih A3", price:1000},
+      {name:"Fotocopy Berwarna A4", price:2000},
+      {name:"Fotocopy Berwarna A3", price:4000},
+      {name:"Print Hitam Putih A4", price:1000},
+      {name:"Print Berwarna A4", price:3000},
+      {name:"Print Foto 4R", price:5000},
+      {name:"Jilid Spiral", price:8000},
+      {name:"Laminating A4", price:3000},
+      {name:"Laminating KTP", price:2000},
+      {name:"Banner / Spanduk per meter", price:25000},
+      {name:"Kartu Nama (100 pcs)", price:30000}
+    ];
+
+    let cart = [];
+
+    function renderProducts(){
+      const tbody = document.getElementById("product-list");
+      tbody.innerHTML = "";
+      products.forEach((p,i)=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${p.name}</td><td>Rp ${p.price}</td>
+          <td><button class='btn' onclick='addToCart(${i})'>Tambah</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addToCart(i){
+      const prod = products[i];
+      const found = cart.find(c=>c.name===prod.name);
+      if(found){ found.qty++; }
+      else{ cart.push({name:prod.name, price:prod.price, qty:1}); }
+      renderCart();
+    }
+
+    function removeFromCart(name){
+      cart = cart.filter(c=>c.name!==name);
+      renderCart();
+    }
+
+    function renderCart(){
+      const tbody = document.getElementById("cart-items");
+      tbody.innerHTML = "";
+      let total=0;
+      cart.forEach(c=>{
+        const sub = c.qty * c.price;
+        total+=sub;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${c.name}</td><td>${c.qty}</td><td>Rp ${c.price}</td>
+          <td>Rp ${sub}</td><td><button class='btn' onclick='removeFromCart("${c.name}")'>Hapus</button></td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("total").innerText = total;
+    }
+
+    function checkout(){
+      if(cart.length===0){ alert("Keranjang kosong!"); return; }
+      const date = new Date().toLocaleString();
+      const total = cart.reduce((a,b)=>a+b.price*b.qty,0);
+      const trans = {date, items:[...cart], total};
+      // simpan ke localStorage
+      let hist = JSON.parse(localStorage.getItem("history")||"[]");
+      hist.push(trans);
+      localStorage.setItem("history", JSON.stringify(hist));
+      alert("Transaksi berhasil disimpan! Total: Rp "+total);
+      cart=[];
+      renderCart();
+      renderHistory();
+    }
+
+    function renderHistory(){
+      const ul = document.getElementById("history");
+      ul.innerHTML="";
+      const hist = JSON.parse(localStorage.getItem("history")||"[]");
+      hist.forEach(h=>{
+        const li=document.createElement("li");
+        li.textContent = `${h.date} - Rp ${h.total} (${h.items.length} item)`;
+        ul.appendChild(li);
+      });
+    }
+
+    renderProducts();
+    renderHistory();
+  </script>
+</body>
+</html>
